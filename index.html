@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Grading & Payment Journey</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 15px 30px;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+        
+        .tab.active {
+            background: white;
+            color: #333;
+            transform: translateY(-2px);
+        }
+        
+        .tab:hover:not(.active) {
+            background: rgba(255,255,255,0.2);
+            transform: translateY(-1px);
+        }
+        
+        .tab-content {
+            display: none;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            backdrop-filter: blur(10px);
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .flow-container {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+        
+        .flow-step {
+            flex: 1;
+            min-width: 280px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .flow-step::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #4facfe 0%, #00f2fe 100%);
+        }
+        
+        .flow-step:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+        }
+        
+        .flow-step h3 {
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .step-number {
+            background: rgba(255,255,255,0.2);
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        
+        .grade-matrix {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 30px 0;
+        }
+        
+        .grade-card {
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            color: white;
+            font-weight: bold;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .grade-card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+        
+        .grade-a { background: linear-gradient(135deg, #4CAF50, #45a049); }
+        .grade-b { background: linear-gradient(135deg, #2196F3, #1976D2); }
+        .grade-c { background: linear-gradient(135deg, #FF9800, #F57C00); }
+        .grade-d { background: linear-gradient(135deg, #FF5722, #D84315); }
+        .grade-e { background: linear-gradient(135deg, #f44336, #c62828); }
+        .grade-u { background: linear-gradient(135deg, #9E9E9E, #616161); }
+        
+        .formula-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin: 20px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 1.1rem;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        }
+        
+        .formula-title {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            font-family: 'Segoe UI', sans-serif;
+            font-weight: bold;
+        }
+        
+        .payment-scale {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 30px 0;
+        }
+        
+        .scale-item {
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            color: white;
+            font-weight: bold;
+            transition: transform 0.3s ease;
+        }
+        
+        .scale-item:hover {
+            transform: translateY(-3px);
+        }
+        
+        .scale-1 { background: linear-gradient(135deg, #4CAF50, #45a049); }
+        .scale-2 { background: linear-gradient(135deg, #8BC34A, #689F38); }
+        .scale-3 { background: linear-gradient(135deg, #FF9800, #F57C00); }
+        .scale-4 { background: linear-gradient(135deg, #FF5722, #D84315); }
+        .scale-5 { background: linear-gradient(135deg, #f44336, #c62828); }
+        .scale-6 { background: linear-gradient(135deg, #9C27B0, #7B1FA2); }
+        
+        .example-card {
+            background: linear-gradient(135deg, #e3ffe7 0%, #d9ffdb 100%);
+            border-left: 5px solid #4CAF50;
+            padding: 20px;
+            margin: 15px 0;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        
+        .example-title {
+            font-weight: bold;
+            color: #2E7D32;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+        
+        .highlight {
+            background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border-left: 4px solid #FF9800;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .interactive-demo {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            margin: 25px 0;
+            border: 2px dashed #dee2e6;
+        }
+        
+        .slider-container {
+            margin: 20px 0;
+        }
+        
+        .slider-container label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: bold;
+            color: #495057;
+        }
+        
+        .slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #dee2e6;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        .slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+        }
+        
+        .result-display {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Customer Grading & Payment Journey</h1>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="showTab(0)">🏆 Customer Grading</button>
+            <button class="tab" onclick="showTab(1)">💰 Payment Journey</button>
+        </div>
+        
+        <!-- Tab 1: Customer Grading -->
+        <div class="tab-content active" id="tab-0">
+            <h2 style="text-align: center; margin-bottom: 30px; color: #333; font-size: 2rem;">📊 FORMULASI GRADING CUSTOMER</h2>
+            
+            <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 25px; border-radius: 15px; margin: 20px 0; text-align: center;">
+                <h3 style="margin-bottom: 15px; font-size: 1.4rem;">🎯 I. Penilaian dilakukan dengan pertimbangan 3 aspek:</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-top: 20px;">
+                    <div style="background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px;">
+                        <h4>1️⃣ Nilai Bisnis (Value)</h4>
+                        <p>Total pembelian besar atau kecil</p>
+                    </div>
+                    <div style="background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px;">
+                        <h4>2️⃣ Kualitas Pembayaran</h4>
+                        <p>Cara bayar lancar atau berisiko</p>
+                    </div>
+                    <div style="background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px;">
+                        <h4>⚠️ Aturan Khusus</h4>
+                        <p>Pembayaran "sangat buruk" → Grade E</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flow-container">
+                <div class="flow-step">
+                    <h3><span class="step-number">II</span>Bagaimana menilai "Value"?</h3>
+                    <p><strong>📈 Total Pembelian vs Threshold</strong></p>
+                    <p>Berdasarkan Cabang × Customer Group × Business Unit (Lem/Cat)</p>
+                    <br>
+                    <p><strong>✅ High Value:</strong> Total pembelian ≥ threshold</p>
+                    <p><strong>❌ Low Value:</strong> Total pembelian < threshold</p>
+                </div>
+                
+                <div class="flow-step">
+                    <h3><span class="step-number">III</span>Bagaimana menilai "Payment"?</h3>
+                    <p><strong>📊 Skor Risiko (0-1):</strong></p>
+                    <p><strong>50%</strong> - Seberapa banyak yang telat sekarang?</p>
+                    <p><strong>30%</strong> - Kalau pun lunas, biasanya telat berapa lama?</p>
+                    <p><strong>20%</strong> - Dari yang telat, berapa besar yang parah?</p>
+                </div>
+                
+                <div class="flow-step">
+                    <h3><span class="step-number">IV</span>Kapan disebut A,B,C,D,E?</h3>
+                    <p><strong>Kombinasi Value × Payment Quality</strong></p>
+                    <p>➤ Grade berdasarkan matrix 2×2</p>
+                    <p>➤ Grade E mengalahkan semua aturan lain</p>
+                    <p>➤ Threshold payment = 0.25</p>
+                </div>
+            </div>
+            
+            <div class="formula-box">
+                <div class="formula-title">🧮 Formula Payment Risk (Skor 0-1)</div>
+                <div>PaymentRisk = 50% × "Seberapa banyak telat sekarang" + 30% × "Biasanya telat berapa lama" + 20% × "Berapa besar yang parah"</div>
+                <br>
+                <div>• <strong>Good Payer:</strong> Skor < 0.25</div>
+                <div>• <strong>Grade E otomatis:</strong> Skor ≥ 0.80 atau tagihan parah ≥ 50%</div>
+            </div>
+            
+            <h3 style="text-align: center; margin: 30px 0; color: #333;">🏅 Matrix Grading Customer</h3>
+            <div class="grade-matrix">
+                <div class="grade-card grade-a" onclick="showGradeDetail('A')">
+                    <h3>Grade A</h3>
+                    <p><strong>Besar & Bayar Lancar</strong></p>
+                    <p>High Value + Good Payer</p>
+                    <p>(Skor < 0.25)</p>
+                </div>
+                <div class="grade-card grade-b" onclick="showGradeDetail('B')">
+                    <h3>Grade B</h3>
+                    <p><strong>Besar & Agak Berisiko</strong></p>
+                    <p>High Value + Skor ≥ 0.25</p>
+                    <p>Perlu monitoring ketat</p>
+                </div>
+                <div class="grade-card grade-c" onclick="showGradeDetail('C')">
+                    <h3>Grade C</h3>
+                    <p><strong>Kecil & Bayar Lancar</strong></p>
+                    <p>Low Value + Good Payer</p>
+                    <p>(Skor < 0.25)</p>
+                </div>
+                <div class="grade-card grade-d" onclick="showGradeDetail('D')">
+                    <h3>Grade D</h3>
+                    <p><strong>Kecil & Agak Berisiko</strong></p>
+                    <p>Low Value + Skor ≥ 0.25</p>
+                    <p>(Belum memenuhi syarat E)</p>
+                </div>
+                <div class="grade-card grade-e" onclick="showGradeDetail('E')">
+                    <h3>Grade E</h3>
+                    <p><strong>🚨 SANGAT BURUK 🚨</strong></p>
+                    <p>Skor risiko ≥ 0.80 ATAU</p>
+                    <p>Tagihan parah ≥ 50%</p>
+                    <p><em>Mengalahkan aturan lain!</em></p>
+                </div>
+                <div class="grade-card grade-u" onclick="showGradeDetail('U')">
+                    <h3>Grade U</h3>
+                    <p><strong>UNRATED</strong></p>
+                    <p>Tidak memenuhi</p>
+                    <p>minimum transaksi</p>
+                </div>
+            </div>
+            
+            <div class="highlight">
+                <strong>🎯 Value Threshold:</strong> Dihitung berdasarkan segmentasi Cabang × Customer Group × Business Unit (Lem/Cat). 
+                Threshold ditentukan dari persentil tertentu (biasanya P80) pada segmen yang relevan.
+            </div>
+            
+            <!--
+            <div class="interactive-demo">
+                <h3 style="color: #495057; margin-bottom: 20px;">🔧 Interactive Demo - Adjust Parameters</h3>
+                
+                <div class="slider-container">
+                    <label>Payment Good Cutoff: <span id="paymentCutoff">0.25</span></label>
+                    <input type="range" class="slider" id="paymentSlider" min="0.1" max="0.5" step="0.05" value="0.25" onchange="updateDemo()">
+                </div>
+                
+                <div class="slider-container">
+                    <label>High Value Percentile: <span id="valuePercentile">80</span>%</label>
+                    <input type="range" class="slider" id="valueSlider" min="70" max="95" step="5" value="80" onchange="updateDemo()">
+                </div>
+                
+                <div class="slider-container">
+                    <label>Very Bad Cutoff: <span id="veryBadCutoff">0.80</span></label>
+                    <input type="range" class="slider" id="veryBadSlider" min="0.6" max="0.9" step="0.05" value="0.80" onchange="updateDemo()">
+                </div>
+                
+                <div class="result-display">
+                    <h4>Current Settings Impact:</h4>
+                    <p id="demoResult">Dengan cutoff 0.25, sekitar 75% customer akan dianggap "Payment Good"</p>
+                </div>
+            </div>
+        -->
+        </div>
+        
+        <!-- Tab 2: Payment Journey -->
+        <div class="tab-content" id="tab-1">
+            <h2 style="text-align: center; margin-bottom: 30px; color: #333;">⏰ Payment Journey Scoring (1-6)</h2>
+            
+            <div class="flow-container">
+                <div class="flow-step">
+                    <h3><span class="step-number">1</span>Hitung Hari Telat</h3>
+                    <p>Mulai dari <strong>sehari setelah jatuh tempo</strong></p>
+                    <p>sampai <strong>hari pembayaran</strong></p>
+                    <p>Jika bayar tepat waktu → 0 hari telat</p>
+                </div>
+                
+                <div class="flow-step">
+                    <h3><span class="step-number">2</span>Konversi ke Skor 1-6</h3>
+                    <p>Berdasarkan rentang hari telat:</p>
+                    <p>• 0-7 hari = Skor 1 (Lancar)</p>
+                    <p>• 8-14 hari = Skor 2 (Perhatian Khusus)</p>
+                    <p>• 15-30 hari = Skor 3 (Hati-hati)</p>
+                    <p>• Dan seterusnya...</p>
+                </div>
+                
+                <div class="flow-step">
+                    <h3><span class="step-number">3</span>Ambil yang Terburuk</h3>
+                    <p><strong>Per Bulan:</strong> Skor tertinggi dari semua invoice bulan itu</p>
+                    <p><strong>Kategori Customer:</strong> Skor paling buruk sejak 2021</p>
+                    <p><em>Note: Invoice belum lunas belum dihitung</em></p>
+                </div>
+            </div>
+            
+            <h3 style="text-align: center; margin: 30px 0; color: #333;">📊 Payment Score Scale</h3>
+            <div class="payment-scale">
+                <div class="scale-item scale-1">
+                    <h3>Skor 1</h3>
+                    <p><strong>0-7 hari</strong></p>
+                    <p>Lancar ✅</p>
+                </div>
+                <div class="scale-item scale-2">
+                    <h3>Skor 2</h3>
+                    <p><strong>8-14 hari</strong></p>
+                    <p>Dalam Perhatian Khusus ⚠️</p>
+                </div>
+                <div class="scale-item scale-3">
+                    <h3>Skor 3</h3>
+                    <p><strong>15-30 hari</strong></p>
+                    <p>Hati-hati ⚠️</p>
+                </div>
+                <div class="scale-item scale-4">
+                    <h3>Skor 4</h3>
+                    <p><strong>31-45 hari</strong></p>
+                    <p>Warning ⚠️</p>
+                </div>
+                <div class="scale-item scale-5">
+                    <h3>Skor 5</h3>
+                    <p><strong>46-89 hari</strong></p>
+                    <p>Macet / Bad Debt ❌</p>
+                </div>
+                <div class="scale-item scale-6">
+                    <h3>Skor 6</h3>
+                    <p><strong>≥90 hari</strong></p>
+                    <p>Black List 🚫</p>
+                </div>
+            </div>
+            
+            <div class="highlight">
+                <strong>🔍 Key Insight:</strong> Sistem menggunakan "worst case scenario" - jika ada satu saja invoice dengan skor buruk, maka kategori customer menjadi buruk juga. Ini untuk identifikasi early warning terhadap risiko kredit.
+            </div>
+            
+            <h3 style="color: #333; margin: 30px 0;">📝 Contoh Kasus Nyata</h3>
+            
+            <div class="example-card">
+                <div class="example-title">Contoh 1: Customer Lancar</div>
+                <p><strong>Jatuh Tempo:</strong> 10 Januari</p>
+                <p><strong>Dibayar:</strong> 12 Januari</p>
+                <p><strong>Hitung:</strong> 11-12 Januari = 1 hari telat</p>
+                <p><strong>Hasil:</strong> Skor 1 (Lancar) ✅</p>
+            </div>
+            
+            <div class="example-card" style="background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%); border-left-color: #FF9800;">
+                <div class="example-title" style="color: #E65100;">Contoh 2: Customer Perhatian Khusus</div>
+                <p><strong>Jatuh Tempo:</strong> 10 Januari</p>
+                <p><strong>Dibayar:</strong> 25 Januari</p>
+                <p><strong>Hitung:</strong> 11-25 Januari = 14 hari telat</p>
+                <p><strong>Hasil:</strong> Skor 2 (Dalam Perhatian Khusus) ⚠️</p>
+            </div>
+            
+            <div class="example-card" style="background: linear-gradient(135deg, #ffebee 0%, #ffcdd2 100%); border-left-color: #f44336;">
+                <div class="example-title" style="color: #c62828;">Contoh 3: Customer Bermasalah</div>
+                <p><strong>Jatuh Tempo:</strong> 10 Januari</p>
+                <p><strong>Dibayar:</strong> 15 Maret</p>
+                <p><strong>Hitung:</strong> 11 Januari - 15 Maret = 63 hari telat</p>
+                <p><strong>Hasil:</strong> Skor 5 (Macet / Bad Debt) ❌</p>
+                <p><em>Jika ada satu invoice skor 5, kategori customer jadi "Macet" meski bulan lain lancar!</em></p>
+            </div>
+            
+            <div class="interactive-demo">
+                <h3 style="color: #495057; margin-bottom: 20px;">🧮 Payment Score Calculator</h3>
+                
+                <div style="display: flex; gap: 20px; align-items: center; flex-wrap: wrap;">
+                    <div>
+                        <label style="display: block; margin-bottom: 5px;">Jatuh Tempo:</label>
+                        <input type="date" id="dueDate" style="padding: 8px; border: 1px solid #ddd; border-radius: 5px;">
+                    </div>
+                    <div>
+                        <label style="display: block; margin-bottom: 5px;">Tanggal Bayar:</label>
+                        <input type="date" id="payDate" style="padding: 8px; border: 1px solid #ddd; border-radius: 5px;">
+                    </div>
+                    <button onclick="calculatePaymentScore()" style="padding: 10px 20px; background: #667eea; color: white; border: none; border-radius: 5px; cursor: pointer; margin-top: 20px;">
+                        Hitung Skor
+                    </button>
+                </div>
+                
+                <div class="result-display" id="paymentResult" style="display: none;">
+                    <h4 id="scoreResult"></h4>
+                    <p id="scoreExplanation"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showTab(index) {
+            const tabs = document.querySelectorAll('.tab');
+            const contents = document.querySelectorAll('.tab-content');
+            
+            tabs.forEach(tab => tab.classList.remove('active'));
+            contents.forEach(content => content.classList.remove('active'));
+            
+            tabs[index].classList.add('active');
+            contents[index].classList.add('active');
+        }
+        
+        function showGradeDetail(grade) {
+            const details = {
+                'A': 'Grade A: Customer premium dengan nilai tinggi dan pembayaran lancar. Prioritas utama untuk relationship maintenance.',
+                'B': 'Grade B: Customer bernilai tinggi tapi payment agak bermasalah. Perlu follow up intensif.',
+                'C': 'Grade C: Customer dengan nilai standar tapi pembayaran lancar. Potensi untuk naik ke Grade A.',
+                'D': 'Grade D: Customer nilai rendah dan payment bermasalah. Perlu monitoring ketat.',
+                'E': 'Grade E: Customer dengan risiko sangat tinggi. Pertimbangkan cash before delivery.',
+                'U': 'Grade U: Customer dengan data transaksi tidak memadai untuk penilaian.'
+            };
+            alert(details[grade]);
+        }
+        
+        function updateDemo() {
+            const paymentCutoff = document.getElementById('paymentSlider').value;
+            const valuePercentile = document.getElementById('valueSlider').value;
+            const veryBadCutoff = document.getElementById('veryBadSlider').value;
+            
+            document.getElementById('paymentCutoff').textContent = paymentCutoff;
+            document.getElementById('valuePercentile').textContent = valuePercentile;
+            document.getElementById('veryBadCutoff').textContent = veryBadCutoff;
+            
+            let result = `Dengan cutoff ${paymentCutoff}, sekitar ${Math.round((1-paymentCutoff)*100)}% customer akan dianggap "Payment Good". `;
+            result += `High Value threshold pada P${valuePercentile} berarti ${100-valuePercentile}% customer teratas yang masuk kategori High Value.`;
+            
+            document.getElementById('demoResult').textContent = result;
+        }
+        
+        function calculatePaymentScore() {
+            const dueDate = new Date(document.getElementById('dueDate').value);
+            const payDate = new Date(document.getElementById('payDate').value);
+            
+            if (!dueDate || !payDate) {
+                alert('Mohon isi kedua tanggal');
+                return;
+            }
+            
+            // Hitung hari telat (mulai sehari setelah jatuh tempo)
+            const dayAfterDue = new Date(dueDate);
+            dayAfterDue.setDate(dayAfterDue.getDate() + 1);
+            
+            let daysLate = 0;
+            if (payDate > dueDate) {
+                daysLate = Math.floor((payDate - dayAfterDue) / (1000 * 60 * 60 * 24)) + 1;
+            }
+            
+            let score, category, color;
+            
+            if (daysLate <= 7) {
+                score = 1;
+                category = "Lancar ✅";
+                color = "#4CAF50";
+            } else if (daysLate <= 14) {
+                score = 2;
+                category = "Dalam Perhatian Khusus ⚠️";
+                color = "#8BC34A";
+            } else if (daysLate <= 30) {
+                score = 3;
+                category = "Hati-hati ⚠️";
+                color = "#FF9800";
+            } else if (daysLate <= 45) {
+                score = 4;
+                category = "Warning ⚠️";
+                color = "#FF5722";
+            } else if (daysLate <= 89) {
+                score = 5;
+                category = "Macet / Bad Debt ❌";
+                color = "#f44336";
+            } else {
+                score = 6;
+                category = "Black List 🚫";
+                color = "#9C27B0";
+            }
+            
+            const resultDiv = document.getElementById('paymentResult');
+            const scoreResult = document.getElementById('scoreResult');
+            const scoreExplanation = document.getElementById('scoreExplanation');
+            
+            scoreResult.textContent = `Skor: ${score} - ${category}`;
+            scoreExplanation.textContent = `Hari telat: ${daysLate} hari`;
+            
+            resultDiv.style.display = 'block';
+            resultDiv.style.background = `linear-gradient(135deg, ${color}, ${color}dd)`;
+        }
+        
+        // Set default dates
+        const today = new Date();
+        const lastWeek = new Date(today);
+        lastWeek.setDate(lastWeek.getDate() - 7);
+        
+        document.getElementById('dueDate').value = lastWeek.toISOString().split('T')[0];
+        document.getElementById('payDate').value = today.toISOString().split('T')[0];
+    </script>
+</body>
+</html>
